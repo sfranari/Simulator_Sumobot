@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Simulator Sumobot 3D — Create by SaffNR</title>
+<style>
+:root{
+  --bg:#090d14;
+  --panel:#111722f2;
+  --card:#182130;
+  --line:#2b3950;
+  --accent:#ffc72c;
+  --accent2:#00d2ff;
+  --p1:#ffc72c;
+  --p2:#ff4d5a;
+  --ok:#2ecc71;
+  --warn:#f39c12;
+  --bad:#ff5555;
+  --txt:#eef3fa;
+  --mut:#93a4bc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.45 'Segoe UI',system-ui,-apple-system,sans-serif}
+body{display:flex}
+
+/* STAGE 3D */
+#stage{flex:1;position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 35%,#162133 0%,#080b11 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+
+/* TOP HUD */
+#hudTop{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:2}
+#msg{max-width:min(420px,62vw);background:#101622e8;border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;font-size:13px;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0006;pointer-events:auto}
+#scorebar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#101622ed;border:1px solid var(--line);border-radius:999px;padding:6px 18px;font-weight:700;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0008;white-space:nowrap;z-index:2;pointer-events:none}
+#scorebar .p1c{color:var(--p1)}
+#scorebar .p2c{color:var(--p2)}
+#scorebar .rd{font-size:11px;color:var(--mut);border-left:1px solid var(--line);border-right:1px solid var(--line);padding:0 10px;letter-spacing:.05em}
+.top-actions{display:flex;gap:6px;pointer-events:auto}
+
+/* BUTTONS & INPUTS */
+button,select,input{font:inherit;color:inherit}
+button,select{background:#1b2536;border:1px solid #384a66;border-radius:8px;padding:8px 11px;min-height:38px;cursor:pointer;transition:.15s}
+button:hover,select:hover{border-color:var(--accent2);background:#223047}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+.go{background:linear-gradient(135deg,#ffd34d,#f5a600);color:#141008;border:none;font-weight:800;box-shadow:0 6px 18px #f5a60044}
+.go:hover{filter:brightness(1.06);background:linear-gradient(135deg,#ffd966,#ffb014)}
+.btn-sm{padding:6px 10px;min-height:32px;font-size:12px}
+input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
+input[type="color"]{width:100%;height:34px;border:1px solid #384a66;border-radius:8px;background:#1b2536;padding:2px;cursor:pointer}
+input[type="file"]{width:100%;font-size:12px;color:var(--mut)}
+
+/* SIDEBAR */
+aside{width:372px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(10px);z-index:4}
+.tutup aside{display:none}
+.side-head{padding:12px 14px 8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.side-brand{font-weight:800;font-size:14px;letter-spacing:.04em;color:var(--accent)}
+.side-brand small{display:block;font-weight:500;font-size:11px;color:var(--mut);letter-spacing:0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#0d131e}
+.tab{border:none;border-radius:0;background:none;min-height:40px;font-size:12px;font-weight:700;color:var(--mut);border-bottom:2px solid transparent;padding:8px 4px}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);background:#161f2f}
+.side-body{flex:1;overflow-y:auto;padding:12px 14px 18px;display:flex;flex-direction:column;gap:10px}
+.pane{display:none;flex-direction:column;gap:10px}
+.pane.active{display:flex}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px}
+.card h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2);display:flex;justify-content:space-between;align-items:center}
+label{display:grid;gap:4px;font-size:12px;color:#d6e0ee}
+label span.row{display:flex;justify-content:space-between;align-items:center}
+label span.row strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pill-btn{font-size:12px;padding:7px 6px;min-height:34px}
+.pill-btn.active{background:#00d2ff26;border-color:var(--accent2);color:#fff;font-weight:700}
+.pill-btn.active-p1{background:#ffc72c2b;border-color:var(--p1);color:#ffe082;font-weight:700}
+.pill-btn.active-p2{background:#ff4d5a2b;border-color:var(--p2);color:#ff9aa2;font-weight:700}
+
+/* NOTIFICATION BOX */
+.notif{border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.45;border:1px solid var(--line);background:#101724}
+.notif.ok{border-color:#2ecc7166;background:#2ecc7118;color:#c3f7d8}
+.notif.warn{border-color:#f39c1277;background:#f39c121a;color:#fde3a7}
+.notif.bad{border-color:#ff555577;background:#ff55551a;color:#ffc1c1}
+.notif b{display:block;margin-bottom:2px}
+
+.side-foot{padding:8px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;background:#0d131e}
+.side-foot strong{color:var(--accent)}
+
+/* TOUCH PADS */
+.pad{position:absolute;left:10px;right:10px;bottom:12px;display:flex;justify-content:space-between;pointer-events:none;user-select:none;z-index:2}
+.pad.p1{bottom:auto;top:92px}
+.pad button{pointer-events:auto;touch-action:none;width:58px;height:58px;font-size:20px;margin-right:6px;background:#101622cc;border-color:#3b4d68}
+.p1 button{border-color:#ff4d5a}
+
+/* OVERLAYS */
+.over{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 25%,#19263c 0%,#080b11 72%);overflow:auto;padding:20px;display:flex;align-items:center;justify-content:center}
+.over-card{max-width:620px;width:100%;background:#111826f2;border:1px solid #ffc72c55;border-radius:20px;padding:28px 26px;box-shadow:0 24px 64px #000b;text-align:center;display:grid;gap:14px}
+.cover-badge{display:inline-block;margin:0 auto;padding:5px 14px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);background:#00d2ff18;border:1px solid #00d2ff55}
+.over h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-.02em;text-transform:uppercase}
+.over h1 span{color:var(--accent)}
+.creator-tag{font-size:13px;color:#c9d6e8;background:#ffffff0a;border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:inline-block;margin:0 auto}
+.creator-tag strong{color:var(--accent)}
+.cover-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;display:grid;gap:8px;text-align:left;background:#161f2f}
+legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
+[hidden]{display:none!important}
+
+/* COUNTDOWN & RESULT */
+#aba,#hasil{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#080c12bd;backdrop-filter:blur(4px)}
+#aba{pointer-events:none}
+#aba>div,#hasil>div{padding:26px 40px;border-radius:18px;background:#131b2af8;border:2px solid var(--accent);text-align:center;box-shadow:0 20px 60px #000b;min-width:300px;max-width:92vw}
+#abaNum{font:900 clamp(58px,14vw,116px)/1 system-ui,sans-serif;color:var(--accent)}
+#abaSub{margin-top:8px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:#eef3fa}
+#hasilBadge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#ffc72c26;color:var(--accent);border:1px solid #ffc72c66;margin-bottom:8px}
+#hasilBadge.p2{background:#ff4d5a26;color:#ff8a93;border-color:#ff4d5a66}
+#hasilBadge.draw{background:#93a4bc26;color:#cfe0f5;border-color:#93a4bc66}
+#hasilTitle{margin:0 0 6px;font-size:26px}
+#hasilScore{font:900 36px/1.15 system-ui,sans-serif;margin:6px 0 10px;color:var(--accent)}
+#hasilDesc{margin:0 0 18px;color:#d6e0ee}
+.hasil-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hasil-btns button{min-width:136px;padding:11px 18px}
+
+/* HINT */
+#hint{position:absolute;left:10px;bottom:10px;background:#101622cc;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:11px;color:var(--mut);pointer-events:none;z-index:2}
+
+@media(max-width:860px){
+  body{flex-direction:column}
+  aside{width:100%;height:48%;border-left:none;border-top:1px solid var(--line)}
+  #scorebar{top:56px}
+  #hint{display:none}
+  .cover-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="hudTop">
+    <div id="msg" role="status">Selamat datang di Simulator Sumobot 3D.</div>
+    <div class="top-actions">
+      <button id="bCam" class="btn-sm" title="Reset Kamera">Reset Kamera</button>
+      <button id="buka" class="btn-sm">Menu</button>
+    </div>
+  </div>
+  <div id="scorebar" hidden>
+    <span class="p1c">P1: <b id="s1">0</b></span>
+    <span class="rd">BO3 · RONDE <b id="rdNum">1</b></span>
+    <span class="p2c"><span id="p2Name">CPU</span>: <b id="s2">0</b></span>
+  </div>
+  <div id="pads"></div>
+  <div id="hint">Seret: Orbit Kamera • Scroll: Zoom • W/A/S/D atau Panah: Gerak • Stik PS4 didukung</div>
+</div>
+
+<aside>
+  <div class="side-head">
+    <div class="side-brand">SUMOBOT SIMULATOR 3D <small>Create by SaffNR</small></div>
+    <button id="bHome" class="btn-sm go">Beranda</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="latihan">Latihan</button>
+    <button class="tab" data-tab="robot">Robot</button>
+    <button class="tab" data-tab="arena">Arena</button>
+    <button class="tab" data-tab="kontrol">Kontrol</button>
+  </div>
+
+  <div class="side-body">
+    <!-- TAB LATIHAN -->
+    <div id="pane-latihan" class="pane active">
+      <div class="card">
+        <h4>Mode Permainan</h4>
+        <div class="grid3">
+          <button class="pill-btn" data-modebtn="solo">Main Sendiri</button>
+          <button class="pill-btn" data-modebtn="cpu">vs Komputer</button>
+          <button class="pill-btn" data-modebtn="duo">2 Pemain</button>
+        </div>
+        <div id="diffWrap">
+          <label>Tingkat Kesulitan Komputer
+            <select id="diff">
+              <option value="easy">Mudah (Pemula)</option>
+              <option value="medium" selected>Sedang (Standar)</option>
+              <option value="hard">Sulit (Pro Player)</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <button id="bReset" class="go">Mulai / Reset</button>
+          <button id="bRef">Tes Respons Jari</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Ringkasan Duel Saat Ini</h4>
+        <div id="matchInfo" class="notif">Pilih mode latihan lalu tekan <b>Mulai / Reset</b>. Aba-aba 3-2-1 akan berjalan sebelum tanding.</div>
+      </div>
+
+      <div class="card">
+        <h4>Bantuan & Info</h4>
+        <button id="bHelp">Buka Petunjuk Kontrol</button>
+      </div>
+    </div>
+
+    <!-- TAB ATUR ROBOT -->
+    <div id="pane-robot" class="pane">
+      <div class="card">
+        <h4>Pilih Robot yang Diatur</h4>
+        <div class="grid2">
+          <button id="pickP1" class="pill-btn active-p1">Robot Anda (P1)</button>
+          <button id="pickP2" class="pill-btn">Robot Lawan (P2/CPU)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Identitas & Berat <span id="lblWhoTag" style="color:var(--accent)">P1</span></h4>
+        <div class="grid2">
+          <label>Warna Robot
+            <input id="rColor" type="color" value="#f2a900">
+          </label>
+          <label>Berat Robot
+            <select id="rWeight">
+              <option value="0">500 gram (Mini)</option>
+              <option value="1">1 kg (Standar)</option>
+              <option value="2">3 kg (Mega)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Sudut, Baja Spring & Pisau</h4>
+        <label><span class="row">Sudut Dudukan Pisau <strong id="la">25°</strong></span>
+          <input id="ang" type="range" min="10" max="60" step="1" value="25">
+        </label>
+        <label>Tebal Baja Spring (di atas sudut)
+          <select id="th">
+            <option value="0.2">0.2 mm (Lentur)</option>
+            <option value="0.3" selected>0.3 mm (Seimbang)</option>
+            <option value="0.4">0.4 mm (Kaku & Kuat)</option>
+          </select>
+        </label>
+        <label><span class="row">Posisi Pisau (Maju / Mundur) <strong id="lp">0 mm</strong></span>
+          <input id="pos" type="range" min="-5" max="8" step="0.5" value="0">
+        </label>
+        <label><span class="row">Celah Pisau ke Lantai <strong id="lh">0.5 mm</strong></span>
+          <input id="gap" type="range" min="0" max="3" step="0.1" value="0.5">
+        </label>
+        <label>Kondisi Pisau
+          <select id="bladeCond">
+            <option value="normal">Normal / Bagus (Tajam 100%)</option>
+            <option value="jelek">Jelek (Kerusakan 50–70%)</option>
+            <option value="parah">Parah (Kerusakan 71–100%)</option>
+          </select>
+        </label>
+        <div id="bladeNotif" class="notif ok"></div>
+      </div>
+
+      <div class="card">
+        <h4>Upload Model 3D (.STL / .OBJ / .F3D)</h4>
+        <input id="file" type="file" accept=".stl,.obj,.f3d,.step,.stp">
+        <div id="uploadInfo" class="notif" style="font-size:11px">
+          Format <b>.STL</b> & <b>.OBJ</b> langsung dirender 3D di arena. File <b>.F3D</b> (Fusion 360) akan disimpan metadata-nya dan diberi panduan ekspor ke .STL/.OBJ agar bisa dirender offline tanpa server.
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input id="pisau" type="checkbox" style="width:auto" checked>
+          <span>Pasang pisau & baja simulator pada model</span>
+        </label>
+        <div class="grid2">
+          <button id="bRot" class="btn-sm">Putar Arah Model</button>
+          <button id="bDef" class="btn-sm">Pakai Robot Bawaan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB ARENA -->
+    <div id="pane-arena" class="pane">
+      <div class="card">
+        <h4>Tipe & Dimensi Arena (Dohyo)</h4>
+        <label>Tipe Material Arena
+          <select id="mat">
+            <option value="r">Rubber Hitam</option>
+            <option value="a">Akrilik (Transparan Kaca)</option>
+            <option value="m">Melamin Putih</option>
+          </select>
+        </label>
+        <label>Diameter Arena
+          <select id="dia">
+            <option value="100">100 cm</option>
+            <option value="150">150 cm</option>
+          </select>
+        </label>
+        <label><span class="row">Ketebalan Arena <strong id="lt">3.0 mm</strong></span>
+          <input id="tebal" type="range" min="1" max="7" step="0.5" value="3">
+        </label>
+        <div id="arenaTip" class="notif"></div>
+      </div>
+
+      <div class="card">
+        <h4>Kondisi Permukaan Arena</h4>
+        <label>Tingkat Kerusakan
+          <select id="arenaCond">
+            <option value="normal">Normal / Bagus (0–10% aus)</option>
+            <option value="jelek">Jelek (Kerusakan 50–70%)</option>
+            <option value="parah">Parah (Kerusakan 71–100%)</option>
+          </select>
+        </label>
+        <div id="arenaCondNotif" class="notif ok"></div>
+      </div>
+    </div>
+
+    <!-- TAB KONTROL -->
+    <div id="pane-kontrol" class="pane">
+      <div class="card">
+        <h4>Pengaturan Tombol & Stik PS4</h4>
+        <label>Pilih Robot
+          <select id="ctlWho">
+            <option value="0">Robot Anda (Pemain 1)</option>
+            <option value="1">Robot Lawan (Pemain 2)</option>
+          </select>
+        </label>
+        <label>Sumber Kontrol
+          <select id="ctl">
+            <option value="k">Keyboard</option>
+            <option value="g">Stik PS4 / Gamepad</option>
+            <option value="l">Tombol di Layar (Touch)</option>
+          </select>
+        </label>
+        <div id="map" class="grid2"></div>
+        <small id="padinfo" style="color:var(--mut)">Stik belum terdeteksi. Sambungkan via Bluetooth/USB lalu tekan salah satu tombolnya.</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-foot">
+    <span>Simulator Sumobot 3D</span>
+    <span>Create by <strong>SaffNR</strong></span>
+  </div>
+</aside>
+
+<!-- COVER / HALAMAN UTAMA -->
+<div class="over" id="cover">
+  <div class="over-card">
+    <div class="cover-badge">Media Pembelajaran & Latihan Interaktif</div>
+    <h1>Simulator <span>Sumobot 3D</span></h1>
+    <p style="margin:0;color:var(--mut)">
+      Atur sudut dudukan pisau, baja spring 0.2–0.4 mm, kondisi arena, hingga uji tanding melawan AI komputer <b>Mudah / Sedang / Sulit</b> atau 2 pemain.
+    </p>
+    <div class="creator-tag">Create by <strong>SaffNR</strong></div>
+
+    <div class="cover-grid">
+      <label>Mode Latihan
+        <select id="coverMode">
+          <option value="solo">Main Sendiri (Latihan Tangan)</option>
+          <option value="cpu" selected>Lawan Komputer (BO3)</option>
+          <option value="duo">2 Pemain (BO3)</option>
+        </select>
+      </label>
+      <label>Tingkat Lawan Komputer
+        <select id="coverDiff">
+          <option value="easy">Mudah</option>
+          <option value="medium" selected>Sedang</option>
+          <option value="hard">Sulit (Pro Player)</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="coverSetup" class="cover-grid"></div>
+    <button class="go" id="bStart" style="padding:14px;font-size:16px">Mulai Simulasi</button>
+  </div>
+</div>
+
+<!-- ABA-ABA -->
+<div id="aba" hidden aria-live="assertive">
+  <div>
+    <div id="abaNum">3</div>
+    <div id="abaSub">Bersiap di posisi...</div>
+  </div>
+</div>
+
+<!-- POPUP HASIL RONDE / BO3 -->
+<div id="hasil" hidden role="dialog" aria-modal="true" aria-labelledby="hasilTitle">
+  <div>
+    <div id="hasilBadge">Best of 3</div>
+    <h2 id="hasilTitle">Pertandingan Selesai</h2>
+    <div id="hasilScore">0 - 0</div>
+    <p id="hasilDesc"></p>
+    <div class="hasil-btns">
+      <button id="bAgain" class="go">Main lagi</button>
+      <button id="bFinish">Kembali</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BANTUAN -->
+<div class="over" id="help" hidden>
+  <div class="over-card" style="text-align:left">
+    <h2 style="margin:0;color:var(--accent)">Petunjuk Kontrol & Simulasi</h2>
+    <ul style="margin:0;padding-left:18px;color:#d6e0ee;display:grid;gap:6px">
+      <li><b>Keyboard Bawaan:</b> Pemain 1 (W A S D), Pemain 2 (Tombol Panah). Anda bisa mengubah setiap tombol di tab <b>Kontrol</b>.</li>
+      <li><b>Stik PS4:</b> Hubungkan stik, pilih <i>Stik PS4 / Gamepad</i> di tab Kontrol, lalu klik nama gerakan untuk memetakan tombol/analog sesuai keinginan.</li>
+      <li><b>Upload Model 3D:</b> Mendukung <b>.STL</b> (biner/ASCII) dan <b>.OBJ</b> langsung di browser. Untuk file <b>.F3D</b> (format biner tertutup Autodesk Fusion 360), ekspor terlebih dahulu ke <code>.STL</code> atau <code>.OBJ</code> agar bentuk aslinya tampil 3D secara langsung.</li>
+      <li><b>Asumsi Fisika Pembelajaran:</b> Cengkeraman arena, pengaruh ketebalan rubber (makin tebal makin keras, makin tipis makin lembek/cengkeraman beda), keausan permukaan, serta kekakuan baja spring 0.2–0.4 mm disederhanakan untuk tujuan latihan.</li>
+    </ul>
+    <button class="go" id="bClose">Mengerti</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+
+const cv = $('c');
+const gl = cv.getContext('webgl', { alpha: false, antialias: true });
+if (!gl) {
+  $('cover').innerHTML = '<div class="over-card"><h2>WebGL Tidak Tersedia</h2><p>Browser atau perangkat ini tidak mendukung WebGL.</p></div>';
+  throw new Error('WebGL tidak tersedia');
+}
+
+function compileShader(t, s) {
+  const o = gl.createShader(t);
+  gl.shaderSource(o, s);
+  gl.compileShader(o);
+  return o;
+}
+
+const pr = gl.createProgram();
+gl.attachShader(pr, compileShader(gl.VERTEX_SHADER,
+  'attribute vec3 p,n;uniform mat4 V,M;varying vec3 N,W;void main(){vec4 w=M*vec4(p,1.);W=w.xyz;N=mat3(M)*n;gl_Position=V*w;}'
+));
+gl.attachShader(pr, compileShader(gl.FRAGMENT_SHADER,
+  'precision mediump float;uniform vec3 C,E;uniform float S,A;varying vec3 N,W;void main(){vec3 n=normalize(N),l=normalize(vec3(.45,1.,-.35));float d=abs(dot(n,l));float s=pow(max(dot(reflect(-l,n),normalize(E-W)),0.),42.)*S;vec3 col=C*(.34+.72*d)+s;gl_FragColor=vec4(col,A);}'
+));
+gl.linkProgram(pr);
+gl.useProgram(pr);
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+const loc = n => gl.getUniformLocation(pr, n);
+const uV = loc('V'), uM = loc('M'), uC = loc('C'), uE = loc('E'), uS = loc('S'), uA = loc('A');
+const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n');
+gl.enableVertexAttribArray(aP);
+gl.enableVertexAttribArray(aN);
+
+function mesh(v) {
+  const d = [];
+  for (let i = 0; i + 8 < v.length; i += 9) {
+    const a = v.slice(i, i + 3);
+    const u = [0,1,2].map(k => v[i + 3 + k] - a[k]);
+    const w = [0,1,2].map(k => v[i + 6 + k] - a[k]);
+    const n = [u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0]];
+    const l = Math.hypot(...n) || 1;
+    for (let j = 0; j < 3; j++) {
+      d.push(v[i+j*3], v[i+j*3+1], v[i+j*3+2], n[0]/l, n[1]/l, n[2]/l);
+    }
+  }
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+  return { b, n: d.length / 6 };
+}
+
+function prism(pts, h) {
+  const v = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const [a,b] = pts[i], [c,d] = pts[(i+1)%n];
+    v.push(a,0,b, c,0,d, c,h,d, a,0,b, c,h,d, a,h,b);
+  }
+  for (let i = 1; i < n - 1; i++) {
+    for (const y of [0, h]) {
+      for (const j of [0, i, i + 1]) v.push(pts[j][0], y, pts[j][1]);
+    }
+  }
+  return v;
+}
+
+const disc = mesh(prism(Array.from({length:64}, (_,i) => [Math.cos(i*Math.PI/32), Math.sin(i*Math.PI/32)]), 1));
+const box = mesh(prism([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]], 1));
+const chassis = mesh(prism([[-.36,-.45],[.36,-.45],[.4,-.3],[.4,.22],[.3,.32],[-.3,.32],[-.4,.22],[-.4,-.3]], 1));
+
+function wheelMesh() {
+  const v = prism(Array.from({length:24}, (_,i) => [Math.cos(i*Math.PI/12), Math.sin(i*Math.PI/12)]), 1);
+  const o = [];
+  for (let i = 0; i < v.length; i += 3) o.push(v[i+1]-.5, v[i], v[i+2]);
+  return mesh(o);
+}
+const wheel = wheelMesh();
+
+function wedge(a) {
+  const L = 0.25, H = L * Math.tan(a * Math.PI / 180);
+  const s = [[0,0],[L,0],[0,H]], v = [], P = (i,x) => [x, s[i][1], s[i][0]];
+  for (const x of [-.5, .5]) for (let i = 0; i < 3; i++) v.push(...P(i, x));
+  for (let i = 0; i < 3; i++) {
+    const j = (i+1)%3;
+    v.push(...P(i,-.5),...P(j,-.5),...P(j,.5), ...P(i,-.5),...P(j,.5),...P(i,.5));
+  }
+  return mesh(v);
+}
+
+function mul(a, b) {
+  const r = new Array(16);
+  for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) {
+    r[c*4+q] = a[q]*b[c*4] + a[4+q]*b[c*4+1] + a[8+q]*b[c*4+2] + a[12+q]*b[c*4+3];
+  }
+  return r;
+}
+const TR = (x,y,z,h=0,sx=1,sy=sx,sz=sx) => {
+  const c = Math.cos(h), s = Math.sin(h);
+  return [c*sx,0,-s*sx,0, 0,sy,0,0, s*sz,0,c*sz,0, x,y,z,1];
+};
+const RX = a => [1,0,0,0, 0,Math.cos(a),Math.sin(a),0, 0,-Math.sin(a),Math.cos(a),0, 0,0,0,1];
+
+function draw(m, M, C, S = 0.15, A = 1.0) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+  gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 24, 12);
+  gl.uniformMatrix4fv(uM, false, M);
+  gl.uniform3fv(uC, C);
+  gl.uniform1f(uS, S);
+  gl.uniform1f(uA, A);
+  gl.drawArrays(gl.TRIANGLES, 0, m.n);
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace('#','');
+  return [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255];
+}
+
+// DATA ARENA & KONDISI
+const MAT = {
+  r: { n:'Rubber Hitam', c:[0.07,0.075,0.085], border:[0.92,0.92,0.9], mu:1.05, s:0.06, alpha:1.0 },
+  a: { n:'Akrilik Kaca', c:[0.58,0.82,0.92], border:[0.96,0.98,1.0], mu:0.46, s:0.95, alpha:0.62 },
+  m: { n:'Melamin Putih', c:[0.89,0.91,0.93], border:[0.14,0.16,0.2], mu:0.64, s:0.35, alpha:1.0 }
+};
+const COND_ARENA = {
+  normal: { label:'Normal / Bagus', gripMult:1.0, bump:0, desc:'Permukaan mulus dan rata. Traksi & pengereman bekerja optimal.' },
+  jelek:  { label:'Jelek (50–70% rusak)', gripMult:0.74, bump:0.35, desc:'Banyak goresan/bergelombang (50–70%). Robot lebih mudah selip & getar.' },
+  parah:  { label:'Parah (71–100% rusak)', gripMult:0.52, bump:0.8, desc:'Rusak berat (71–100%). Traksi turun drastis dan laju robot tidak stabil.' }
+};
+const COND_BLADE = {
+  normal: { label:'Normal / Bagus', mult:1.0 },
+  jelek:  { label:'Jelek (50–70% rusak)', mult:0.68 },
+  parah:  { label:'Parah (71–100% rusak)', mult:0.42 }
+};
+const KELAS = [
+  { name:'500g', s:10, v:72, push:1.0 },
+  { name:'1kg',  s:15, v:66, push:1.35 },
+  { name:'3kg',  s:20, v:56, push:1.85 }
+];
+const ACT = { maju:'Maju', mundur:'Mundur', kiri:'Kiri', kanan:'Kanan' };
+const G_DEF = { maju:'a1-', mundur:'a1+', kiri:'a2-', kanan:'a2+' };
+
+const P = [
+  { color:'#f2a900', weight:0, ctl:'k', ang:25, th:0.3, pos:0, gap:0.5, bladeCond:'normal', pisau:true, up:null, bl:null, touch:{}, k:{maju:'KeyW',mundur:'KeyS',kiri:'KeyA',kanan:'KeyD'}, g:{...G_DEF} },
+  { color:'#d92b3a', weight:0, ctl:'k', ang:25, th:0.3, pos:0, gap:0.5, bladeCond:'normal', pisau:true, up:null, bl:null, touch:{}, k:{maju:'ArrowUp',mundur:'ArrowDown',kiri:'ArrowLeft',kanan:'ArrowRight'}, g:{...G_DEF} }
+];
+
+// STATE
+let R = 50, mat = MAT.r, matKey = 'r', tebal = 3, arenaCond = 'normal';
+let mode = 'cpu', diff = 'medium', who = 0, ctlWho = 0, wait = null, ref = null;
+let cam, bots, over = false, fwd = false, abaTimer = null, abaActive = false;
+let score = [0,0], round = 1, matchOver = false;
+const WIN_SCORE = 2;
+let aiState = { phase:'juke', timer:0, dir:1 };
+const keys = {};
+
+const resetCam = () => cam = { az:Math.PI, el:0.86, d:R*3.15 };
+function setBlade(p) {
+  if (p.bl) gl.deleteBuffer(p.bl.b);
+  p.bl = wedge(p.ang);
+}
+
+// HITUNG GRIP
+function getGrip() {
+  let base = mat.mu;
+  if (matKey === 'r') {
+    // Makin tebal makin keras (grip lebih stabil tapi sedikit berkurang kelenturan awalnya), makin tipis makin lembek
+    base = 1.24 - (tebal - 1) * 0.06;
+  }
+  return base * COND_ARENA[arenaCond].gripMult;
+}
+
+// REKOMENDASI SUDUT & POSISI PISAU
+function evaluateBlade(p) {
+  const tips = [];
+  let level = 'ok';
+
+  if (p.ang > 32) {
+    level = 'bad';
+    tips.push(`Sudut <b>${p.ang}° terlalu tinggi/curam</b>: pisau cenderung hanya mendorong bagian depan lawan tanpa mengangkat roda. Rekomendasi: <b>15°–28°</b>.`);
+  } else if (p.ang < 14) {
+    if (level !== 'bad') level = 'warn';
+    tips.push(`Sudut <b>${p.ang}° sangat landai</b>: bagus di akrilik/melamin mulus, tapi rawan tersangkut jika arena <i>jelek/parah</i>.`);
+  }
+
+  if (p.pos > 4.5) {
+    if (level !== 'bad') level = 'warn';
+    tips.push(`Pisau <b>terlalu maju (+${p.pos} mm)</b>: memang menjangkau lebih dulu, tetapi baja spring <b>${p.th} mm</b> jadi lebih mudah melentur/terangkat saat tabrakan.`);
+  } else if (p.pos < -2.5) {
+    if (level !== 'bad') level = 'warn';
+    tips.push(`Pisau <b>terlalu mundur (${p.pos} mm)</b>: lawan lebih mudah menyusup duluan ke bawah bodi Anda.`);
+  }
+
+  if (p.gap > 0.8) {
+    level = 'bad';
+    tips.push(`Celah <b>${p.gap.toFixed(1)} mm terlalu tinggi</b>: pisau lawan akan mudah masuk ke bawah robot. Rekomendasi: <b>0.0–0.5 mm</b>.`);
+  }
+
+  if (p.bladeCond === 'jelek') {
+    if (level !== 'bad') level = 'warn';
+    tips.push(`Kondisi pisau <b>jelek (50–70% rusak)</b>: daya seruduk turun ±32%.`);
+  } else if (p.bladeCond === 'parah') {
+    level = 'bad';
+    tips.push(`Kondisi pisau <b>parah (71–100% rusak)</b>: pisau tumpul/bengkok, daya angkat turun ±58%.`);
+  }
+
+  if (!tips.length) {
+    return { level:'ok', html:`<b>✅ Setelan Ideal:</b> Sudut ${p.ang}°, posisi ${p.pos>=0?'+':''}${p.pos} mm, celah ${p.gap.toFixed(1)} mm, baja ${p.th} mm siap bertanding.` };
+  }
+  return { level, html:`<b>${level==='bad'?'⚠️ Peringatan Setelan:':'💡 Rekomendasi:'}</b><br>• ` + tips.join('<br>• ') };
+}
+
+function updateUI() {
+  // Mode buttons
+  document.querySelectorAll('[data-modebtn]').forEach(b => {
+    b.classList.toggle('active', b.dataset.modebtn === mode);
+  });
+  $('diffWrap').style.display = mode === 'cpu' ? 'block' : 'none';
+  $('diff').value = diff;
+
+  // Robot picker
+  $('pickP1').className = 'pill-btn' + (who === 0 ? ' active-p1' : '');
+  $('pickP2').className = 'pill-btn' + (who === 1 ? ' active-p2' : '');
+  $('lblWhoTag').textContent = who === 0 ? 'P1 (Anda)' : (mode === 'cpu' ? 'CPU (Lawan)' : 'P2 (Lawan)');
+
+  const p = P[who];
+  $('rColor').value = p.color;
+  $('rWeight').value = p.weight;
+  $('ang').value = p.ang; $('la').textContent = p.ang + '°';
+  $('th').value = p.th;
+  $('pos').value = p.pos; $('lp').textContent = (p.pos > 0 ? 'Maju +' : p.pos < 0 ? 'Mundur ' : 'Tengah ') + p.pos + ' mm';
+  $('gap').value = p.gap; $('lh').textContent = p.gap.toFixed(1) + ' mm';
+  $('bladeCond').value = p.bladeCond;
+  $('pisau').checked = p.pisau;
+
+  const ev = evaluateBlade(p);
+  const bn = $('bladeNotif');
+  bn.className = 'notif ' + ev.level;
+  bn.innerHTML = ev.html;
+
+  // Arena
+  $('mat').value = matKey;
+  $('dia').value = R * 2;
+  $('tebal').value = tebal;
+  $('lt').textContent = tebal.toFixed(1) + ' mm' + (matKey === 'r' ? (tebal <= 2.5 ? ' (Lembek)' : tebal <= 4.5 ? ' (Sedang)' : ' (Keras)') : '');
+  $('arenaTip').innerHTML = matKey === 'r'
+    ? `<b>Rubber Hitam (${tebal} mm):</b> Makin tebal makin keras, makin tipis makin lembek. Cengkeraman saat ini: <b>${getGrip().toFixed(2)}</b>.`
+    : matKey === 'a'
+    ? `<b>Akrilik Kaca (${tebal} mm):</b> Transparan licin seperti kaca. Cengkeraman saat ini: <b>${getGrip().toFixed(2)}</b>.`
+    : `<b>Melamin Putih (${tebal} mm):</b> Licin sedang, mudah terbaca garis batas hitam. Cengkeraman: <b>${getGrip().toFixed(2)}</b>.`;
+
+  const ac = COND_ARENA[arenaCond];
+  $('arenaCond').value = arenaCond;
+  const acEl = $('arenaCondNotif');
+  acEl.className = 'notif ' + (arenaCond === 'normal' ? 'ok' : arenaCond === 'jelek' ? 'warn' : 'bad');
+  acEl.innerHTML = `<b>${ac.label}:</b> ${ac.desc}`;
+
+  // Kontrol
+  $('ctlWho').value = ctlWho;
+  const cp = P[ctlWho];
+  $('ctl').value = cp.ctl;
+  $('map').innerHTML = cp.ctl === 'l'
+    ? '<small style="grid-column:1/-1;color:var(--mut)">Tombol arah sentuh aktif langsung di atas arena.</small>'
+    : Object.keys(ACT).map(a =>
+        `<button class="btn-sm" data-m="${a}">${ACT[a]}: <b>${wait === a ? 'tekan…' : (cp.ctl === 'k' ? cp.k[a].replace(/Key|Arrow/,'') : cp.g[a].replace(/^b/,'Btn ').replace(/^a/,'Axis '))}</b></button>`
+      ).join('');
+
+  // Scorebar
+  $('scorebar').hidden = mode === 'solo';
+  $('p2Name').textContent = mode === 'cpu' ? `CPU (${diff==='easy'?'Mudah':diff==='medium'?'Sedang':'Sulit'})` : 'P2';
+  $('s1').textContent = score[0];
+  $('s2').textContent = score[1];
+  $('rdNum').textContent = round;
+}
+
+function updatePads() {
+  $('pads').innerHTML = P.map((p, i) => {
+    if (p.ctl !== 'l' || (i && mode !== 'duo')) return '';
+    const btn = (a, t) => `<button data-p="${i}" data-a="${a}" aria-label="${ACT[a]}">${t}</button>`;
+    return `<div class="pad p${i}"><div>${btn('kiri','◀')}${btn('kanan','▶')}</div><div>${btn('mundur','▼')}${btn('maju','▲')}</div></div>`;
+  }).join('');
+  $('pads').querySelectorAll('button').forEach(b => {
+    const t = P[b.dataset.p].touch, a = b.dataset.a;
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); t[a] = true; };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => t[a] = false;
+  });
+}
+
+function renderCoverSetup() {
+  mode = $('coverMode').value;
+  diff = $('coverDiff').value;
+  $('coverDiff').parentElement.style.opacity = mode === 'cpu' ? '1' : '0.45';
+  const count = mode === 'duo' ? 2 : 1;
+  $('coverSetup').innerHTML = Array.from({length:count}, (_, i) => `
+    <fieldset>
+      <legend>${i === 0 ? 'Robot Anda (P1)' : 'Robot Lawan (P2)'}</legend>
+      <label>Kontroler
+        <select data-cc="${i}">
+          <option value="k" ${P[i].ctl==='k'?'selected':''}>Keyboard</option>
+          <option value="g" ${P[i].ctl==='g'?'selected':''}>Stik PS4</option>
+          <option value="l" ${P[i].ctl==='l'?'selected':''}>Tombol di Layar</option>
+        </select>
+      </label>
+      <label>Upload 3D (STL / OBJ / F3D)
+        <input type="file" accept=".stl,.obj,.f3d" data-cf="${i}">
+      </label>
+    </fieldset>
+  `).join('');
+  $('coverSetup').querySelectorAll('select').forEach(s => s.onchange = e => { P[+e.target.dataset.cc].ctl = e.target.value; updateUI(); });
+  $('coverSetup').querySelectorAll('input[type=file]').forEach(inp => inp.onchange = e => loadModel(e.target, +e.target.dataset.cf));
+}
+
+// MATCH & ABA-ABA
+function resetBots() {
+  bots = [
+    { x:0, z:-R*0.44, h:0, v:0, spin:0 },
+    { x:0, z:R*0.44,  h:Math.PI, v:0, spin:0 }
+  ];
+  over = false;
+  aiState = { phase:'juke', timer:0.4 + Math.random()*0.6, dir:Math.random()<0.5?-1:1 };
+  $('hasil').hidden = true;
+}
+function resetMatch() {
+  score = [0,0]; round = 1; matchOver = false;
+  resetBots(); updateUI();
+}
+function stopAba() {
+  clearTimeout(abaTimer); abaTimer = null; abaActive = false;
+  $('aba').hidden = true;
+}
+function startAba(onDone) {
+  stopAba();
+  abaActive = true;
+  const steps = [['3','Bersiap di posisi...'],['2','Tangan di kontrol...'],['1','Tahan & fokus...'],['MULAI!','Dorong lawan keluar arena!']];
+  let i = 0;
+  const tick = () => {
+    $('abaNum').textContent = steps[i][0];
+    $('abaSub').textContent = steps[i][1];
+    $('aba').hidden = false;
+    i++;
+    if (i < steps.length) abaTimer = setTimeout(tick, 680);
+    else abaTimer = setTimeout(() => { stopAba(); onDone(); }, 550);
+  };
+  tick();
+}
+function goHome() {
+  stopAba();
+  $('hasil').hidden = true;
+  $('scorebar').hidden = true;
+  $('cover').hidden = false;
+  renderCoverSetup();
+}
+function restartRound() {
+  resetBots(); resetCam(); updateUI();
+  startAba(() => say(mode === 'solo' ? 'Latihan bebas dimulai!' : `Ronde ${round} dimulai!`));
+}
+function restartFull() {
+  resetMatch(); resetCam();
+  startAba(() => say(mode === 'solo' ? 'Latihan tangan bebas aktif.' : 'Pertandingan BO3 dimulai!'));
+}
+function showHasil(badge, title, desc, isMatchEnd, cls) {
+  const b = $('hasilBadge');
+  b.textContent = badge;
+  b.className = cls || '';
+  $('hasilTitle').textContent = title;
+  $('hasilScore').textContent = `${score[0]} - ${score[1]}`;
+  $('hasilDesc').textContent = desc;
+  $('bAgain').textContent = isMatchEnd ? 'Main lagi' : 'Ronde Berikutnya';
+  $('bFinish').textContent = isMatchEnd ? 'Kembali' : 'Selesai';
+  $('hasil').hidden = false;
+}
+
+// MODEL UPLOAD (STL / OBJ / F3D notice)
+function parseMesh(buf, name) {
+  const v = [], txt = new TextDecoder().decode(buf);
+  if (/\.obj$/i.test(name)) {
+    const pts = [];
+    for (const l of txt.split('\n')) {
+      const a = l.trim().split(/\s+/);
+      if (a[0] === 'v') pts.push(a.slice(1,4).map(Number));
+      if (a[0] === 'f') {
+        const f = a.slice(1).map(s => { const i = parseInt(s); return pts[i<0 ? pts.length+i : i-1]; });
+        for (let i = 1; i < f.length - 1; i++) v.push(...f[0], ...f[i], ...f[i+1]);
+      }
+    }
+  } else {
+    const d = new DataView(buf);
+    const n = buf.byteLength > 84 ? d.getUint32(80, true) : 0;
+    if (n && 84 + n*50 === buf.byteLength) {
+      for (let i = 0; i < n; i++) for (let j = 0; j < 9; j++) v.push(d.getFloat32(96 + i*50 + j*4, true));
+    } else {
+      for (const m of txt.matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)) v.push(+m[1], +m[2], +m[3]);
+    }
+  }
+  return v;
+}
+function buildModel(raw, rot) {
+  const v = raw.slice(), lo = [1e30,1e30,1e30], hi = [-1e30,-1e30,-1e30];
+  if (rot & 4) for (let i = 0; i < v.length; i += 3) { const y = v[i+1]; v[i+1] = v[i+2]; v[i+2] = -y; }
+  for (let q = 0; q < (rot & 3); q++) for (let i = 0; i < v.length; i += 3) { const x = v[i]; v[i] = v[i+2]; v[i+2] = -x; }
+  for (let i = 0; i < v.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k], v[i]); hi[k] = Math.max(hi[k], v[i]); }
+  const s = 1 / (Math.max(hi[0]-lo[0], hi[2]-lo[2]) || 1);
+  for (let i = 0; i < v.length; i++) { const k = i % 3; v[i] = (v[i] - (k===1 ? lo[1] : (lo[k]+hi[k])/2)) * s; }
+  return mesh(v);
+}
+function dropModel(p) {
+  if (p.up) gl.deleteBuffer(p.up.m.b);
+  p.up = null;
+}
+async function loadModel(el, i) {
+  const f = el.files[0];
+  if (!f) return;
+  if (/\.(f3d|step|stp)$/i.test(f.name)) {
+    $('uploadInfo').className = 'notif warn';
+    $('uploadInfo').innerHTML = `<b>File ${f.name} terdeteksi:</b> Format asli CAD (.F3D/.STEP) tidak bisa dibaca langsung oleh browser tanpa server Autodesk. Silakan di Fusion 360 klik <i>File → Export → .STL atau .OBJ</i>, lalu unggah kembali di sini agar bentuk 3D aslinya langsung tampil!`;
+    say('File F3D terdeteksi. Ekspor ke STL/OBJ untuk render 3D langsung.');
+    el.value = '';
+    return;
+  }
+  try {
+    if (f.size > 15e6) throw 0;
+    const raw = parseMesh(await f.arrayBuffer(), f.name);
+    if (raw.length < 9 || raw.length % 9 || !raw.every(Number.isFinite)) throw 0;
+    dropModel(P[i]);
+    P[i].up = { raw, rot:0, m:buildModel(raw, 0), name:f.name };
+    $('uploadInfo').className = 'notif ok';
+    $('uploadInfo').innerHTML = `<b>✅ Model dimuat:</b> ${f.name} aktif di Robot ${i===0?'Anda (P1)':'Lawan (P2)'}.`;
+    say(`Model 3D ${f.name} berhasil dipasang!`);
+  } catch {
+    el.value = '';
+    $('uploadInfo').className = 'notif bad';
+    $('uploadInfo').innerHTML = '<b>❌ Gagal membaca file.</b> Pastikan format .STL atau .OBJ valid dan ukuran maksimal 15 MB.';
+  }
+}
+
+// EVENT UI
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('pane-' + t.dataset.tab).classList.add('active');
+  };
+});
+document.querySelectorAll('[data-modebtn]').forEach(b => {
+  b.onclick = () => { mode = b.dataset.modebtn; updateUI(); updatePads(); restartFull(); };
+});
+$('diff').onchange = e => { diff = e.target.value; updateUI(); };
+$('pickP1').onclick = () => { who = 0; updateUI(); };
+$('pickP2').onclick = () => { who = 1; updateUI(); };
+$('rColor').oninput = e => { P[who].color = e.target.value; };
+$('rWeight').onchange = e => { P[who].weight = +e.target.value; updateUI(); };
+$('ang').oninput = e => { P[who].ang = +e.target.value; setBlade(P[who]); updateUI(); };
+$('th').onchange = e => { P[who].th = +e.target.value; updateUI(); };
+$('pos').oninput = e => { P[who].pos = +e.target.value; updateUI(); };
+$('gap').oninput = e => { P[who].gap = +e.target.value; updateUI(); };
+$('bladeCond').onchange = e => { P[who].bladeCond = e.target.value; updateUI(); };
+$('pisau').onchange = e => { P[who].pisau = e.target.checked; };
+$('file').onchange = e => loadModel(e.target, who);
+$('bDef').onclick = () => { dropModel(P[who]); say('Kembali ke model robot bawaan.'); };
+$('bRot').onclick = () => {
+  const u = P[who].up;
+  if (!u) return say('Unggah model 3D dulu.');
+  u.rot = (u.rot + 1) % 8;
+  gl.deleteBuffer(u.m.b);
+  u.m = buildModel(u.raw, u.rot);
+};
+$('mat').onchange = e => { matKey = e.target.value; mat = MAT[matKey]; updateUI(); say(`${mat.n} aktif (grip ${getGrip().toFixed(2)}).`); };
+$('dia').onchange = e => { R = +e.target.value / 2; resetMatch(); resetCam(); updateUI(); };
+$('tebal').oninput = e => { tebal = +e.target.value; updateUI(); };
+$('arenaCond').onchange = e => { arenaCond = e.target.value; updateUI(); say(`Kondisi arena: ${COND_ARENA[arenaCond].label}`); };
+
+$('ctlWho').onchange = e => { ctlWho = +e.target.value; wait = null; updateUI(); };
+$('ctl').onchange = e => { P[ctlWho].ctl = e.target.value; wait = null; updateUI(); updatePads(); };
+$('map').onclick = e => {
+  const btn = e.target.closest('button');
+  if (btn && btn.dataset.m) { wait = btn.dataset.m; btn.blur(); updateUI(); }
+};
+
+$('coverMode').onchange = renderCoverSetup;
+$('coverDiff').onchange = e => { diff = e.target.value; };
+$('bStart').onclick = e => {
+  e.target.blur();
+  mode = $('coverMode').value;
+  diff = $('coverDiff').value;
+  $('cover').hidden = true;
+  resetMatch(); resetCam(); updateUI(); updatePads();
+  startAba(() => say(mode === 'solo' ? 'Latihan tangan bebas aktif!' : 'Dorong lawan keluar arena!'));
+};
+$('bReset').onclick = restartFull;
+$('bAgain').onclick = () => matchOver ? restartFull() : restartRound();
+$('bFinish').onclick = goHome;
+$('bHome').onclick = goHome;
+$('bCam').onclick = resetCam;
+$('buka').onclick = () => document.body.classList.toggle('tutup');
+$('bHelp').onclick = () => $('help').hidden = false;
+$('bClose').onclick = () => $('help').hidden = true;
+
+$('bRef').onclick = e => {
+  e.target.blur();
+  if (ref) clearTimeout(ref.t);
+  ref = { go:0 };
+  say('Tunggu SERANG! lalu tekan Maju (W) atau Spasi.');
+  ref.t = setTimeout(() => { ref.go = performance.now(); say('SERANG!'); }, 1200 + Math.random()*2400);
+};
+function react() {
+  if (!ref) return;
+  const ms = Math.round(performance.now() - ref.go);
+  say(!ref.go ? '❌ Terlalu cepat! Tunggu isyarat.' : ms <= 350 ? `✅ Cepat! ${ms} ms (target ≤350 ms).` : `⚠️ ${ms} ms, masih di atas 350 ms.`);
+  clearTimeout(ref.t); ref = null;
+}
+
+// KEYBOARD, POINTER & GAMEPAD
+addEventListener('keydown', e => {
+  if (!$('cover').hidden || !$('help').hidden) return;
+  if (wait && P[ctlWho].ctl === 'k') {
+    e.preventDefault();
+    if (e.code !== 'Escape') P[ctlWho].k[wait] = e.code;
+    wait = null;
+    return updateUI();
+  }
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Space' && !e.repeat) react();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const pts = new Map();
+const zoom = f => cam.d = Math.max(R*1.1, Math.min(R*7.5, cam.d*f));
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); };
+cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
+cv.onpointermove = e => {
+  const o = pts.get(e.pointerId); if (!o) return;
+  const n = [e.clientX, e.clientY];
+  if (pts.size === 1) {
+    cam.az -= (n[0]-o[0]) * 0.008;
+    cam.el = Math.max(0.14, Math.min(1.5, cam.el + (n[1]-o[1]) * 0.006));
+  } else {
+    const q = [...pts].find(p => p[0] !== e.pointerId)[1];
+    zoom(Math.hypot(o[0]-q[0], o[1]-q[1]) / (Math.hypot(n[0]-q[0], n[1]-q[1]) || 1));
+  }
+  pts.set(e.pointerId, n);
+};
+cv.onwheel = e => zoom(e.deltaY > 0 ? 1.1 : 0.9);
+
+const clamp = (x, m) => Math.max(-m, Math.min(m, x));
+const gps = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+const gval = (g, c) => c[0]==='b' ? (g.buttons[+c.slice(1)]?.pressed ? 1 : 0) : Math.max(0, (c.endsWith('+')?1:-1)*(g.axes[+c[1]]||0) - 0.15) / 0.85;
+
+function pollGamepad() {
+  const list = gps();
+  $('padinfo').textContent = list.length ? `${list.length} stik terhubung.` : 'Stik belum terdeteksi. Sambungkan lalu tekan salah satu tombolnya.';
+  if (!wait || P[ctlWho].ctl !== 'g') return;
+  const g = list[ctlWho && P[0].ctl==='g' ? 1 : 0] || list[0];
+  if (!g) return;
+  const bi = g.buttons.findIndex(x => x.pressed);
+  const ai = g.axes.findIndex(x => Math.abs(x) > 0.65);
+  if (bi >= 0 || ai >= 0) {
+    P[ctlWho].g[wait] = bi >= 0 ? 'b' + bi : 'a' + ai + (g.axes[ai] > 0 ? '+' : '-');
+    wait = null;
+    updateUI();
+  }
+}
+
+function readInput(i) {
+  const p = P[i];
+  const g = gps()[i && P[0].ctl==='g' ? 1 : 0];
+  const r = a => p.ctl==='k' ? (keys[p.k[a]]?1:0) : p.ctl==='l' ? (p.touch[a]?1:0) : (g && !wait ? gval(g, p.g[a]) : 0);
+  return { f: r('maju') - r('mundur'), t: r('kanan') - r('kiri') };
+}
+
+function drive(b, p, f, t, dt) {
+  const k = KELAS[p.weight];
+  const bump = COND_ARENA[arenaCond].bump;
+  const wobble = bump > 0 && Math.abs(b.v) > 8 ? (Math.sin(performance.now()*0.02 + b.x)*bump*0.9) : 0;
+  b.h -= (t * 3.25 + wobble) * dt;
+  b.v += clamp(f * k.v - b.v, getGrip() * 225 * dt);
+  b.x += Math.sin(b.h) * b.v * dt;
+  b.z += Math.cos(b.h) * b.v * dt;
+  b.spin += b.v * dt / (k.s * 0.14);
+}
+
+// AI KOMPUTER: MUDAH / SEDANG / SULIT
+function computeAI(me, foe, dt) {
+  aiState.timer -= dt;
+  const distEdge = Math.hypot(foe.x, foe.z);
+  const dx = me.x - foe.x, dz = me.z - foe.z;
+  const distBot = Math.hypot(dx, dz) || 1;
+  const angToMe = Math.atan2(dx, dz);
+  const diffAng = Math.atan2(Math.sin(angToMe - foe.h), Math.cos(angToMe - foe.h));
+  const angCenter = Math.atan2(-foe.x, -foe.z);
+  const diffCenter = Math.atan2(Math.sin(angCenter - foe.h), Math.cos(angCenter - foe.h));
+
+  if (diff === 'easy') {
+    if (distEdge > R * 0.82) return { f: Math.abs(diffCenter)<1.2?0.55:-0.3, t: clamp(-diffCenter*1.2, 0.7) };
+    return { f: Math.abs(diffAng)<0.9?0.5:0.1, t: clamp(-diffAng*1.1, 0.55) };
+  }
+
+  if (diff === 'medium') {
+    if (distEdge > R * 0.78) return { f: Math.abs(diffCenter)<1.1?0.75:-0.4, t: clamp(-diffCenter*1.6, 0.9) };
+    return { f: Math.abs(diffAng)<0.6?0.85:0.25, t: clamp(-diffAng*2.0, 0.85) };
+  }
+
+  // HARD (PRO PLAYER)
+  if (distEdge > R * 0.75) { aiState.phase = 'evade'; aiState.timer = 0.42; }
+  else if (aiState.timer <= 0) {
+    if (distBot < KELAS[P[1].weight].s * 2.0 && Math.abs(diffAng) > 0.5) {
+      aiState.phase = 'flank'; aiState.dir = diffAng > 0 ? 1 : -1; aiState.timer = 0.5 + Math.random()*0.35;
+    } else if (Math.abs(diffAng) < 0.35) {
+      aiState.phase = 'charge'; aiState.timer = 0.65 + Math.random()*0.45;
+    } else {
+      aiState.phase = Math.random() < 0.5 ? 'juke' : 'charge';
+      aiState.dir = Math.random() < 0.5 ? -1 : 1;
+      aiState.timer = 0.35 + Math.random()*0.4;
+    }
+  }
+  if (aiState.phase === 'evade') return { f: Math.abs(diffCenter)<1.1?0.9:-0.5, t: clamp(-diffCenter*2.1, 1) };
+  if (aiState.phase === 'juke') {
+    const d = Math.atan2(Math.sin(angToMe + aiState.dir*0.58 - foe.h), Math.cos(angToMe + aiState.dir*0.58 - foe.h));
+    return { f: 0.72, t: clamp(-d*2.2, 1) };
+  }
+  if (aiState.phase === 'flank') {
+    const d = Math.atan2(Math.sin(angToMe + aiState.dir*0.36 - foe.h), Math.cos(angToMe + aiState.dir*0.36 - foe.h));
+    return { f: Math.abs(d)<0.8?0.95:0.3, t: clamp(-d*2.8, 1) };
+  }
+  return { f: Math.abs(diffAng)<0.45?1.0:Math.abs(diffAng)<0.9?0.65:0.15, t: clamp(-diffAng*3.0, 1) };
+}
+
+const effGap = p => p.gap * ({ 0.2:0.45, 0.3:0.75, 0.4:1.0 })[p.th];
+
+function step(dt) {
+  if (abaActive || over) return;
+  const [me, foe] = bots;
+  const i0 = readInput(0);
+  if (i0.f > 0.5 && !fwd) react();
+  fwd = i0.f > 0.5;
+  drive(me, P[0], i0.f, i0.t, dt);
+
+  if (mode === 'solo') {
+    const d = Math.hypot(me.x, me.z);
+    if (d > R) { me.x *= R/d; me.z *= R/d; me.v = 0; }
+    return;
+  }
+
+  if (mode === 'duo') {
+    const i1 = readInput(1);
+    drive(foe, P[1], i1.f, i1.t, dt);
+  } else {
+    const ai = computeAI(me, foe, dt);
+    drive(foe, P[1], ai.f, ai.t, dt);
+  }
+
+  const dx = foe.x - me.x, dz = foe.z - me.z;
+  const d = Math.hypot(dx, dz) || 0.01;
+  const minD = (KELAS[P[0].weight].s + KELAS[P[1].weight].s) * 0.57;
+  const overlap = minD - d;
+
+  if (overlap > 0) {
+    const nx = dx / d, nz = dz / d;
+    const strength = [me, foe].map((b, k) => {
+      const p = P[k], q = P[1-k];
+      const kl = KELAS[p.weight];
+      const face = (k ? -1 : 1) * (Math.sin(b.h)*nx + Math.cos(b.h)*nz);
+      let s = kl.push * (0.4 + Math.max(0, face) * Math.max(0, b.v / kl.v) * 2.0);
+      const low = effGap(p) < effGap(q) - 0.05 || (Math.abs(effGap(p) - effGap(q)) <= 0.05 && p.pos > q.pos);
+      if (face > 0.78 && low && p.ang >= 15 && p.ang <= 30) {
+        s *= ({ 0.2:1.35, 0.3:1.75, 0.4:1.6 })[p.th];
+      }
+      s *= COND_BLADE[p.bladeCond].mult;
+      return Math.max(0.15, s);
+    });
+    const ratio = strength[1] / (strength[0] + strength[1]);
+    me.x -= nx * overlap * ratio;
+    me.z -= nz * overlap * ratio;
+    foe.x += nx * overlap * (1 - ratio);
+    foe.z += nz * overlap * (1 - ratio);
+  }
+
+  const aOut = Math.hypot(me.x, me.z) > R;
+  const bOut = Math.hypot(foe.x, foe.z) > R;
+  if (aOut || bOut) {
+    over = true;
+    if (aOut && bOut) {
+      showHasil('SERI', `Ronde ${round} Seri!`, 'Kedua robot keluar garis bersamaan.', false, 'draw');
+    } else {
+      const p1Win = bOut;
+      score[p1Win ? 0 : 1]++;
+      matchOver = score[0] >= WIN_SCORE || score[1] >= WIN_SCORE;
+      const wName = p1Win ? 'Pemain 1 (Anda)' : (mode === 'cpu' ? `Komputer (${diff==='easy'?'Mudah':diff==='medium'?'Sedang':'Sulit'})` : 'Pemain 2');
+      updateUI();
+      if (matchOver) {
+        showHasil('JUARA BO3', `${wName} Menang!`, `Pertandingan Best of 3 selesai dengan skor ${score[0]} - ${score[1]}.`, true, p1Win?'':'p2');
+      } else {
+        showHasil('POIN RONDE', `+1 Poin untuk ${wName}`, `Lanjut ke Ronde ${round+1}.`, false, p1Win?'':'p2');
+        round++;
+      }
+    }
+  }
+}
+
+function drawBot(b, p) {
+  const s = KELAS[p.weight].s;
+  const col = hexToRgb(p.color);
+  const dark = [0.04, 0.045, 0.055], steel = [0.74, 0.78, 0.84];
+  const at = (x,y,z,sx,sy,sz) => TR(b.x + (Math.cos(b.h)*x + Math.sin(b.h)*z)*s, y*s, b.z + (Math.cos(b.h)*z - Math.sin(b.h)*x)*s, b.h, sx*s, sy*s, sz*s);
+
+  draw(disc, at(0, 0.005, 0, 0.62, 0.004, 0.62), [0,0,0], 0, 0.45);
+  if (p.up) {
+    draw(p.up.m, at(0, 0.02, 0, 1, 1, 1), col, 0.45, 1.0);
+  } else {
+    draw(chassis, at(0, 0.06, 0, 1, 0.05, 1), steel, 0.8);
+    draw(chassis, at(0, 0.11, 0, 0.96, 0.16, 0.96), col, 0.55);
+    draw(chassis, at(0, 0.27, -0.03, 0.82, 0.025, 0.82), dark, 0.5);
+    draw(box, at(-0.08, 0.295, -0.18, 0.38, 0.025, 0.34), [0.05,0.34,0.16], 0.3);
+    draw(box, at(-0.08, 0.32, -0.18, 0.13, 0.035, 0.13), dark, 0.5);
+    draw(box, at(0.2, 0.295, -0.12, 0.14, 0.1, 0.42), [0.1,0.22,0.58], 0.4);
+    for (const x of [-0.22, 0, 0.22]) {
+      draw(box, at(x, 0.2, 0.315, 0.09, 0.065, 0.04), dark, 0.6);
+      draw(box, at(x, 0.215, 0.338, 0.035, 0.03, 0.01), [0.95,0.22,0.16], 1);
+    }
+    for (const x of [-0.47, 0.47]) {
+      for (const z of [-0.28, 0.1]) {
+        const w = (dx, sx, r, c) => draw(wheel, mul(at(x+dx, 0.14, z, sx, r, r), RX(b.spin)), c, 0.25);
+        w(0, 0.14, 0.14, dark);
+        w(Math.sign(x)*0.075, 0.02, 0.08, steel);
+      }
+    }
+  }
+  if (!p.up || p.pisau) {
+    const dz = p.pos / (s * 10);
+    const end = 0.38 + dz;
+    const bCol = p.bladeCond === 'normal' ? [0.76,0.8,0.86] : p.bladeCond === 'jelek' ? [0.58,0.52,0.44] : [0.42,0.3,0.25];
+    draw(box, at(0, 0.07 + p.gap*0.01, (0.27+end)/2, 0.86, p.th*0.06, end-0.27), [0.44,0.56,0.72], 0.9);
+    draw(p.bl, at(0, p.gap*0.02, end-0.02, 0.9, 0.6, 0.6), bCol, p.bladeCond==='normal'?0.9:0.35);
+  }
+}
+
+function render() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const r = Math.min(devicePixelRatio || 1, 1.75);
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w*r) || cv.height !== Math.round(h*r)) {
+    cv.width = Math.round(w*r);
+    cv.height = Math.round(h*r);
+  }
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.clearColor(0.04, 0.055, 0.085, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const { az, el, d } = cam;
+  const sa = Math.sin(az), ca = Math.cos(az), se = Math.sin(el), ce = Math.cos(el);
+  const asp = w / h, F = 2.6 * Math.min(1, asp * 1.15), n = 1, f = 2000;
+  gl.uniformMatrix4fv(uV, false, mul(
+    [F/asp,0,0,0, 0,F,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0],
+    [ca,-sa*se,sa*ce,0, 0,ce,se,0, -sa,-ca*se,ca*ce,0, 0,0,-d,1]
+  ));
+  gl.uniform3f(uE, d*sa*ce, d*se, d*ca*ce);
+
+  const line = R > 60 ? 5 : 2.8;
+  const thickVis = 2 + tebal * 0.9;
+  draw(disc, TR(0, -thickVis - 0.1, 0, 0, R, thickVis, R), mat.border, 0.25, mat.alpha);
+  draw(disc, TR(0, -0.25, 0, 0, R - line, 0.25, R - line), mat.c, mat.s, mat.alpha);
+
+  // Tanda kerusakan visual arena
+  if (arenaCond !== 'normal') {
+    const patchCol = matKey === 'm' ? [0.55,0.52,0.48] : [0.24,0.2,0.16];
+    const count = arenaCond === 'parah' ? 9 : 4;
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.1, rad = R * (0.25 + (i % 3) * 0.22);
+      draw(disc, TR(Math.cos(a)*rad, 0.01, Math.sin(a)*rad, 0, R*0.09, 0.04, R*0.06), patchCol, 0.05, 0.65);
+    }
+  }
+
+  for (const z of [-0.2, 0.2]) draw(box, TR(0, 0.02, z*R, 0, R*0.28, 0.06, R*0.028), [0.62,0.3,0.12]);
+  drawBot(bots[0], P[0]);
+  if (mode !== 'solo') drawBot(bots[1], P[1]);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  pollGamepad();
+  if ($('cover').hidden && $('help').hidden) step(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+P.forEach(setBlade);
+resetCam();
+resetBots();
+renderCoverSetup();
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
