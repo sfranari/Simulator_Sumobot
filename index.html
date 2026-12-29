@@ -128,11 +128,24 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
   #hint{display:none}
   .cover-grid{grid-template-columns:1fr}
 }
+#bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bg i{position:absolute;display:block}
+.grid{left:-60%;right:-60%;bottom:-10%;height:65%;transform:perspective(320px) rotateX(62deg);background:linear-gradient(#00d2ff55 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,#00d2ff55 2px,transparent 2px) 0 0/60px 60px;animation:jalan 2s linear infinite;-webkit-mask:linear-gradient(transparent,#000)}
+.beam{top:-20%;width:28%;height:120%;background:linear-gradient(#ffc72c40,transparent 75%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);transform-origin:top;animation:sorot 7s ease-in-out infinite alternate}
+.beam.b{right:8%;background:linear-gradient(#ff4d5a40,transparent 75%);animation-delay:-7s}.beam.a{left:8%}
+.spark{inset:0 0 -240px;background:radial-gradient(#ffc72c 1.5px,transparent 2.5px) 0 0/170px 240px,radial-gradient(#00d2ff 1px,transparent 2px) 60px 90px/110px 120px;opacity:.45;animation:naik 9s linear infinite}
+@keyframes jalan{to{background-position:0 60px,0 60px}}
+@keyframes sorot{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes naik{to{transform:translateY(-240px)}}
+.over{background:#080b11a8}
+.over-card,.side-head{border-top:6px solid;border-image:repeating-linear-gradient(135deg,#ffc72c 0 12px,#111 12px 24px) 6}
+@media(prefers-reduced-motion:reduce){#bg i{animation:none}}
 </style>
 </head>
 <body>
 
 <div id="stage">
+  <div id="bg"><i class="beam a"></i><i class="beam b"></i><i class="grid"></i><i class="spark"></i></div>
   <canvas id="c"></canvas>
   <div id="hudTop">
     <div id="msg" role="status">Selamat datang di Simulator Sumobot 3D.</div>
@@ -225,6 +238,19 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
         </div>
       </div>
 
+      <div class="card"><h4>Kecepatan & Manuver</h4>
+<label><span class="row">Kecepatan maju/mundur <strong id="v_spd"></strong></span><input id="s_spd" type="range" min="40" max="200" step="5"></label>
+<label><span class="row">Kecepatan belok <strong id="v_trn"></strong></span><input id="s_trn" type="range" min="40" max="200" step="5"></label>
+<label><span class="row">Persentase pivot (maju + belok) <strong id="v_pvt"></strong></span><input id="s_pvt" type="range" min="0" max="100" step="5"></label>
+<label><span class="row">Kekuatan dorong <strong id="v_pow"></strong></span><input id="s_pow" type="range" min="20" max="150" step="5"></label>
+<small style="color:var(--mut)">Pivot makin besar = belokan makin tajam. Kalau lawan terasa berat, pilih Robot Lawan lalu kecilkan kekuatan dorongnya.</small></div>
+<div class="card"><h4>Posisi Start</h4>
+<div class="grid3"><button class="pill-btn" data-st="0,45,0">Lurus</button><button class="pill-btn" data-st="40,35,0">Serong</button><button class="pill-btn" data-st="0,45,90">Menyamping</button></div>
+<label><span class="row">Geser kiri / kanan <strong id="v_sx"></strong></span><input id="s_sx" type="range" min="-60" max="60" step="5"></label>
+<label><span class="row">Jarak dari tengah <strong id="v_sz"></strong></span><input id="s_sz" type="range" min="20" max="70" step="5"></label>
+<label><span class="row">Arah hadap <strong id="v_sh"></strong></span><input id="s_sh" type="range" min="-180" max="180" step="5"></label>
+<label style="display:flex;gap:8px"><input id="acak" type="checkbox"> Acak posisi tiap ronde</label></div>
+
       <div class="card">
         <h4>Sudut, Baja Spring & Pisau</h4>
         <label><span class="row">Sudut Dudukan Pisau <strong id="la">25°</strong></span>
@@ -263,8 +289,14 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
           <input id="pisau" type="checkbox" style="width:auto" checked>
           <span>Pasang pisau & baja simulator pada model</span>
         </label>
+        <div id="rotBox" style="display:grid;gap:8px"><b style="color:var(--accent2);font-size:12px">Custom rotate desain</b>
+<label><span class="row">Rotasi X (jungkir) <strong id="v_rx"></strong></span><input id="s_rx" type="range" min="0" max="360" step="5"></label>
+<label><span class="row">Rotasi Y (arah depan) <strong id="v_ry"></strong></span><input id="s_ry" type="range" min="0" max="360" step="5"></label>
+<label><span class="row">Rotasi Z (miring) <strong id="v_rz"></strong></span><input id="s_rz" type="range" min="0" max="360" step="5"></label>
+<label><span class="row">Ukuran <strong id="v_sc"></strong></span><input id="s_sc" type="range" min="50" max="160" step="5"></label>
+<button id="bRotReset" class="btn-sm">Reset rotasi</button></div>
         <div class="grid2">
-          <button id="bRot" class="btn-sm">Putar Arah Model</button>
+          <button id="bRot" class="btn-sm">Putar 90°</button>
           <button id="bDef" class="btn-sm">Pakai Robot Bawaan</button>
         </div>
       </div>
@@ -409,7 +441,7 @@ const $ = id => document.getElementById(id);
 const say = t => $('msg').textContent = t;
 
 const cv = $('c');
-const gl = cv.getContext('webgl', { alpha: false, antialias: true });
+const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
 if (!gl) {
   $('cover').innerHTML = '<div class="over-card"><h2>WebGL Tidak Tersedia</h2><p>Browser atau perangkat ini tidak mendukung WebGL.</p></div>';
   throw new Error('WebGL tidak tersedia');
@@ -433,7 +465,7 @@ gl.linkProgram(pr);
 gl.useProgram(pr);
 gl.enable(gl.DEPTH_TEST);
 gl.enable(gl.BLEND);
-gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
 const loc = n => gl.getUniformLocation(pr, n);
 const uV = loc('V'), uM = loc('M'), uC = loc('C'), uE = loc('E'), uS = loc('S'), uA = loc('A');
@@ -525,6 +557,20 @@ function hexToRgb(hex) {
   return [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255];
 }
 
+// NAMA DI PINGGIR ARENA (font piksel 5x7)
+const rimText = (() => {
+  const F = { S:'01111,10000,10000,01110,00001,00001,11110', a:'00000,00000,01110,00001,01111,10001,01111', f:'00110,01001,01000,11100,01000,01000,01000', N:'10001,11001,11001,10101,10011,10011,10001', R:'11110,10001,10001,11110,10100,10010,10001' };
+  const v = [], c = 0.012, word = 'SaffNR';
+  for (let n = 0; n < 6; n++) [...word].forEach((ch, j) => F[ch].split(',').forEach((row, y) => [...row].forEach((bit, x) => {
+    if (bit !== '1') return;
+    const a = n*Math.PI/3 + (j*6 + x - 18) * c, r = 0.897 + y*c;
+    const P3 = (da, dr) => [Math.sin(a+da)*(r+dr), 0, Math.cos(a+da)*(r+dr)];
+    const q = [P3(0,0), P3(c,0), P3(c,c), P3(0,c)];
+    for (const i of [0,1,2,0,2,3]) v.push(...q[i]);
+  })));
+  return mesh(v);
+})();
+
 // DATA ARENA & KONDISI
 const MAT = {
   r: { n:'Rubber Hitam', c:[0.07,0.075,0.085], border:[0.92,0.92,0.9], mu:1.05, s:0.06, alpha:1.0 },
@@ -553,6 +599,8 @@ const P = [
   { color:'#f2a900', weight:0, ctl:'k', ang:25, th:0.3, pos:0, gap:0.5, bladeCond:'normal', pisau:true, up:null, bl:null, touch:{}, k:{maju:'KeyW',mundur:'KeyS',kiri:'KeyA',kanan:'KeyD'}, g:{...G_DEF} },
   { color:'#d92b3a', weight:0, ctl:'k', ang:25, th:0.3, pos:0, gap:0.5, bladeCond:'normal', pisau:true, up:null, bl:null, touch:{}, k:{maju:'ArrowUp',mundur:'ArrowDown',kiri:'ArrowLeft',kanan:'ArrowRight'}, g:{...G_DEF} }
 ];
+
+P.forEach((p,i) => Object.assign(p, { spd:100, trn:100, pvt:50, pow:i?70:100, sx:0, sz:45, sh:0, acak:false }));
 
 // STATE
 let R = 50, mat = MAT.r, matKey = 'r', tebal = 3, arenaCond = 'normal';
@@ -647,6 +695,14 @@ function updateUI() {
   bn.className = 'notif ' + ev.level;
   bn.innerHTML = ev.html;
 
+  for (const k of ['spd','trn','pvt','pow','sx','sz','sh','rx','ry','rz','sc']) {
+    const isRot = ['rx','ry','rz','sc'].includes(k), val = isRot ? (p.up ? p.up[k] : 0) : p[k];
+    $('s_'+k).value = val;
+    $('v_'+k).textContent = val + (['rx','ry','rz','sh'].includes(k) ? '°' : '%');
+  }
+  $('acak').checked = p.acak;
+  $('rotBox').style.display = p.up ? 'grid' : 'none';
+
   // Arena
   $('mat').value = matKey;
   $('dia').value = R * 2;
@@ -721,10 +777,13 @@ function renderCoverSetup() {
 
 // MATCH & ABA-ABA
 function resetBots() {
-  bots = [
-    { x:0, z:-R*0.44, h:0, v:0, spin:0 },
-    { x:0, z:R*0.44,  h:Math.PI, v:0, spin:0 }
-  ];
+  bots = P.map((p, i) => {
+    const rnd = m => Math.round(Math.random()*2*m - m);
+    const sx = p.acak ? rnd(45) : p.sx, sz = p.acak ? 45 + rnd(15) : p.sz, sh = p.acak ? rnd(90) : p.sh;
+    let x = (i ? 1 : -1) * sx / 100 * R, z = (i ? 1 : -1) * sz / 100 * R;
+    const k = Math.min(1, R*0.82 / (Math.hypot(x,z) || 1));
+    return { x:x*k, z:z*k, h:(i ? Math.PI : 0) - sh*Math.PI/180, v:0, spin:0 };
+  });
   over = false;
   aiState = { phase:'juke', timer:0.4 + Math.random()*0.6, dir:Math.random()<0.5?-1:1 };
   $('hasil').hidden = true;
@@ -803,10 +862,12 @@ function parseMesh(buf, name) {
   }
   return v;
 }
-function buildModel(raw, rot) {
+function buildModel(raw, u = { rx:0, ry:0, rz:0 }) {
   const v = raw.slice(), lo = [1e30,1e30,1e30], hi = [-1e30,-1e30,-1e30];
-  if (rot & 4) for (let i = 0; i < v.length; i += 3) { const y = v[i+1]; v[i+1] = v[i+2]; v[i+2] = -y; }
-  for (let q = 0; q < (rot & 3); q++) for (let i = 0; i < v.length; i += 3) { const x = v[i]; v[i] = v[i+2]; v[i+2] = -x; }
+  for (const [deg, m, n] of [[u.rx,1,2], [u.ry,2,0], [u.rz,0,1]]) {
+    const c = Math.cos(deg*Math.PI/180), q = Math.sin(deg*Math.PI/180);
+    for (let i = 0; i < v.length; i += 3) { const a = v[i+m], d = v[i+n]; v[i+m] = a*c - d*q; v[i+n] = a*q + d*c; }
+  }
   for (let i = 0; i < v.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k], v[i]); hi[k] = Math.max(hi[k], v[i]); }
   const s = 1 / (Math.max(hi[0]-lo[0], hi[2]-lo[2]) || 1);
   for (let i = 0; i < v.length; i++) { const k = i % 3; v[i] = (v[i] - (k===1 ? lo[1] : (lo[k]+hi[k])/2)) * s; }
@@ -831,7 +892,8 @@ async function loadModel(el, i) {
     const raw = parseMesh(await f.arrayBuffer(), f.name);
     if (raw.length < 9 || raw.length % 9 || !raw.every(Number.isFinite)) throw 0;
     dropModel(P[i]);
-    P[i].up = { raw, rot:0, m:buildModel(raw, 0), name:f.name };
+    P[i].up = { raw, rx:0, ry:0, rz:0, sc:100, m:buildModel(raw), name:f.name };
+    updateUI();
     $('uploadInfo').className = 'notif ok';
     $('uploadInfo').innerHTML = `<b>✅ Model dimuat:</b> ${f.name} aktif di Robot ${i===0?'Anda (P1)':'Lawan (P2)'}.`;
     say(`Model 3D ${f.name} berhasil dipasang!`);
@@ -866,14 +928,19 @@ $('gap').oninput = e => { P[who].gap = +e.target.value; updateUI(); };
 $('bladeCond').onchange = e => { P[who].bladeCond = e.target.value; updateUI(); };
 $('pisau').onchange = e => { P[who].pisau = e.target.checked; };
 $('file').onchange = e => loadModel(e.target, who);
-$('bDef').onclick = () => { dropModel(P[who]); say('Kembali ke model robot bawaan.'); };
-$('bRot').onclick = () => {
-  const u = P[who].up;
-  if (!u) return say('Unggah model 3D dulu.');
-  u.rot = (u.rot + 1) % 8;
-  gl.deleteBuffer(u.m.b);
-  u.m = buildModel(u.raw, u.rot);
-};
+$('bDef').onclick = () => { dropModel(P[who]); updateUI(); say('Kembali ke model robot bawaan.'); };
+function rebuild(u) { gl.deleteBuffer(u.m.b); u.m = buildModel(u.raw, u); }
+$('bRot').onclick = () => { const u = P[who].up; if (!u) return say('Unggah model 3D dulu.'); u.ry = (u.ry + 90) % 360; rebuild(u); updateUI(); };
+$('bRotReset').onclick = () => { const u = P[who].up; Object.assign(u, { rx:0, ry:0, rz:0, sc:100 }); rebuild(u); updateUI(); };
+['rx','ry','rz','sc'].forEach(k => $('s_'+k).oninput = e => { const u = P[who].up; u[k] = +e.target.value; if (k !== 'sc') rebuild(u); updateUI(); });
+['spd','trn','pvt','pow'].forEach(k => $('s_'+k).oninput = e => { P[who][k] = +e.target.value; updateUI(); });
+function applyStart() { if (matchOver) resetMatch(); else resetBots(); updateUI(); }
+['sx','sz','sh'].forEach(k => $('s_'+k).oninput = e => { P[who][k] = +e.target.value; P[who].acak = false; applyStart(); });
+$('acak').onchange = e => { P[who].acak = e.target.checked; applyStart(); };
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+  const [sx, sz, sh] = b.dataset.st.split(',').map(Number);
+  Object.assign(P[who], { sx, sz, sh, acak:false }); applyStart();
+});
 $('mat').onchange = e => { matKey = e.target.value; mat = MAT[matKey]; updateUI(); say(`${mat.n} aktif (grip ${getGrip().toFixed(2)}).`); };
 $('dia').onchange = e => { R = +e.target.value / 2; resetMatch(); resetCam(); updateUI(); };
 $('tebal').oninput = e => { tebal = +e.target.value; updateUI(); };
@@ -983,8 +1050,12 @@ function drive(b, p, f, t, dt) {
   const k = KELAS[p.weight];
   const bump = COND_ARENA[arenaCond].bump;
   const wobble = bump > 0 && Math.abs(b.v) > 8 ? (Math.sin(performance.now()*0.02 + b.x)*bump*0.9) : 0;
-  b.h -= (t * 3.25 + wobble) * dt;
-  b.v += clamp(f * k.v - b.v, getGrip() * 225 * dt);
+  const combo = Math.abs(f) > 0.05 && Math.abs(t) > 0.05, pv = p.pvt / 100;
+  const turn = t * 3.25 * (p.trn/100) * (combo ? 0.4 + 1.2*pv : 1);
+  if (combo) f *= 1 - 0.8 * pv * Math.abs(t);
+  const vmax = k.v * p.spd / 100;
+  b.h -= (turn + wobble) * dt;
+  b.v += clamp(f * vmax - b.v, getGrip() * 225 * dt);
   b.x += Math.sin(b.h) * b.v * dt;
   b.z += Math.cos(b.h) * b.v * dt;
   b.spin += b.v * dt / (k.s * 0.14);
@@ -1077,7 +1148,7 @@ function step(dt) {
         s *= ({ 0.2:1.35, 0.3:1.75, 0.4:1.6 })[p.th];
       }
       s *= COND_BLADE[p.bladeCond].mult;
-      return Math.max(0.15, s);
+      return Math.max(0.05, s * p.pow / 100);
     });
     const ratio = strength[1] / (strength[0] + strength[1]);
     me.x -= nx * overlap * ratio;
@@ -1116,7 +1187,8 @@ function drawBot(b, p) {
 
   draw(disc, at(0, 0.005, 0, 0.62, 0.004, 0.62), [0,0,0], 0, 0.45);
   if (p.up) {
-    draw(p.up.m, at(0, 0.02, 0, 1, 1, 1), col, 0.45, 1.0);
+    const z = p.up.sc / 100;
+    draw(p.up.m, at(0, 0.02, 0, z, z, z), col, 0.45, 1.0);
   } else {
     draw(chassis, at(0, 0.06, 0, 1, 0.05, 1), steel, 0.8);
     draw(chassis, at(0, 0.11, 0, 0.96, 0.16, 0.96), col, 0.55);
@@ -1154,7 +1226,7 @@ function render() {
     cv.height = Math.round(h*r);
   }
   gl.viewport(0, 0, cv.width, cv.height);
-  gl.clearColor(0.04, 0.055, 0.085, 1);
+  gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
   const { az, el, d } = cam;
@@ -1166,10 +1238,12 @@ function render() {
   ));
   gl.uniform3f(uE, d*sa*ce, d*se, d*ca*ce);
 
-  const line = R > 60 ? 5 : 2.8;
+  const line = R * 0.115;
   const thickVis = 2 + tebal * 0.9;
   draw(disc, TR(0, -thickVis - 0.1, 0, 0, R, thickVis, R), mat.border, 0.25, mat.alpha);
   draw(disc, TR(0, -0.25, 0, 0, R - line, 0.25, R - line), mat.c, mat.s, mat.alpha);
+
+  draw(rimText, TR(0, 0.05, 0, 0, R, 1, R), matKey === 'm' ? [1,0.78,0.17] : [0.75,0.06,0.1], 0);
 
   // Tanda kerusakan visual arena
   if (arenaCond !== 'normal') {
@@ -1192,6 +1266,7 @@ function loop(now) {
   last = now;
   pollGamepad();
   if ($('cover').hidden && $('help').hidden) step(dt);
+  if (!$('cover').hidden) cam.az += dt * 0.25;
   render();
   requestAnimationFrame(loop);
 }
