@@ -140,6 +140,17 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
 .over{background:#080b11a8}
 .over-card,.side-head{border-top:6px solid;border-image:repeating-linear-gradient(135deg,#ffc72c 0 12px,#111 12px 24px) 6}
 @media(prefers-reduced-motion:reduce){#bg i{animation:none}}
+.pad{align-items:flex-end}
+.pad>div{display:flex;gap:10px}
+.pad>div:last-child{flex-direction:column}
+.pad button{width:78px;height:70px;margin:0;border-width:2px;border-radius:18px;font-size:24px;line-height:1;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad button small{display:block;font-size:11px;margin-top:4px}
+.pad button.on{background:#ffc72c;color:#111}
+.pad.p1{transform:rotate(180deg)}
+#bSetStart{pointer-events:auto}
+#startMap{width:min(100%,320px,52vh);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:grab}
+#startBox .over-card{max-width:420px;gap:10px;padding:18px}
+@media(max-width:860px){#msg{font-size:11px;max-width:38vw}}
 </style>
 </head>
 <body>
@@ -150,6 +161,7 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
   <div id="hudTop">
     <div id="msg" role="status">Selamat datang di Simulator Sumobot 3D.</div>
     <div class="top-actions">
+      <button id="bSetStart" class="btn-sm go">Atur Start</button>
       <button id="bCam" class="btn-sm" title="Reset Kamera">Reset Kamera</button>
       <button id="buka" class="btn-sm">Menu</button>
     </div>
@@ -395,7 +407,19 @@ legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px}
     </div>
 
     <div id="coverSetup" class="cover-grid"></div>
+    <button id="bCoverStart">Atur Posisi Start (Anda & Lawan)</button>
     <button class="go" id="bStart" style="padding:14px;font-size:16px">Mulai Simulasi</button>
+  </div>
+</div>
+
+<div class="over" id="startBox" hidden>
+  <div class="over-card">
+    <h2 style="margin:0;color:var(--accent)">Atur Posisi Start</h2>
+    <small>Seret robot di arena. Kuning = Anda, merah = lawan.</small>
+    <canvas id="startMap" width="320" height="320"></canvas>
+    <label>Arah hadap Anda<input id="hd0" type="range" min="-180" max="180" step="15"></label>
+    <label>Arah hadap lawan<input id="hd1" type="range" min="-180" max="180" step="15"></label>
+    <div class="grid2"><button id="bStartDef">Kembali lurus</button><button id="bStartOk" class="go">Simpan</button></div>
   </div>
 </div>
 
@@ -742,12 +766,13 @@ function updatePads() {
   $('pads').innerHTML = P.map((p, i) => {
     if (p.ctl !== 'l' || (i && mode !== 'duo')) return '';
     const btn = (a, t) => `<button data-p="${i}" data-a="${a}" aria-label="${ACT[a]}">${t}</button>`;
-    return `<div class="pad p${i}"><div>${btn('kiri','◀')}${btn('kanan','▶')}</div><div>${btn('mundur','▼')}${btn('maju','▲')}</div></div>`;
+    return `<div class="pad p${i}"><div>${btn('kiri','◀<small>Kiri</small>')}${btn('kanan','▶<small>Kanan</small>')}</div><div>${btn('maju','▲<small>Maju</small>')}${btn('mundur','▼<small>Mundur</small>')}</div></div>`;
   }).join('');
   $('pads').querySelectorAll('button').forEach(b => {
     const t = P[b.dataset.p].touch, a = b.dataset.a;
-    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); t[a] = true; };
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => t[a] = false;
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); t[a] = true; b.classList.add('on'); };
+    b.oncontextmenu = e => e.preventDefault();
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { t[a] = false; b.classList.remove('on'); };
   });
 }
 
@@ -988,7 +1013,7 @@ function react() {
 
 // KEYBOARD, POINTER & GAMEPAD
 addEventListener('keydown', e => {
-  if (!$('cover').hidden || !$('help').hidden) return;
+  if (!$('cover').hidden || !$('help').hidden || !$('startBox').hidden) return;
   if (wait && P[ctlWho].ctl === 'k') {
     e.preventDefault();
     if (e.code !== 'Escape') P[ctlWho].k[wait] = e.code;
@@ -1265,10 +1290,59 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   pollGamepad();
-  if ($('cover').hidden && $('help').hidden) step(dt);
+  if ($('cover').hidden && $('help').hidden && $('startBox').hidden) step(dt);
   if (!$('cover').hidden) cam.az += dt * 0.25;
   render();
   requestAnimationFrame(loop);
+}
+
+// LAYAR ATUR START
+const map = $('startMap'), mc = map.getContext('2d'), RM = 150;
+let drag = -1;
+function drawMap() {
+  mc.clearRect(0,0,320,320);
+  mc.beginPath(); mc.arc(160,160,RM,0,7); mc.fillStyle = '#14171d'; mc.fill(); mc.lineWidth = 8; mc.strokeStyle = '#eee'; mc.stroke();
+  mc.fillStyle = '#a5561f'; for (const y of [130,190]) mc.fillRect(139,y-2,42,4);
+  P.forEach((p, i) => {
+    const d = i ? -1 : 1;
+    mc.save(); mc.translate(160 + d*p.sx*RM/100, 160 + d*p.sz*RM/100); mc.rotate((i ? Math.PI : 0) + p.sh*Math.PI/180);
+    mc.fillStyle = p.color; mc.fillRect(-18,-18,36,36);
+    mc.fillStyle = '#fff'; mc.beginPath(); mc.moveTo(0,-30); mc.lineTo(-10,-19); mc.lineTo(10,-19); mc.fill();
+    mc.restore();
+    $('hd'+i).value = p.sh;
+  });
+}
+function moveBot(e) {
+  if (drag < 0) return;
+  const b = map.getBoundingClientRect(), d = drag ? -1 : 1, p = P[drag];
+  const x = d * ((e.clientX - b.left) * 320 / b.width - 160) / RM * 100;
+  const y = d * ((e.clientY - b.top) * 320 / b.height - 160) / RM * 100;
+  p.sx = Math.round(clamp(x, 60)); p.sz = Math.round(Math.max(20, Math.min(70, y))); p.acak = false;
+  drawMap();
+}
+map.onpointerdown = e => {
+  const b = map.getBoundingClientRect();
+  drag = (e.clientY - b.top) > b.height/2 ? 0 : 1;
+  map.setPointerCapture(e.pointerId); moveBot(e);
+};
+map.onpointermove = moveBot;
+map.onpointerup = map.onpointercancel = () => drag = -1;
+[0,1].forEach(i => $('hd'+i).oninput = e => { P[i].sh = +e.target.value; P[i].acak = false; drawMap(); });
+function openStart() { stopAba(); drawMap(); $('startBox').hidden = false; }
+$('bSetStart').onclick = $('bCoverStart').onclick = openStart;
+$('bStartDef').onclick = () => { P.forEach(p => Object.assign(p, { sx:0, sz:45, sh:0, acak:false })); drawMap(); };
+$('bStartOk').onclick = () => {
+  $('startBox').hidden = true;
+  updateUI();
+  if (!$('cover').hidden) return;
+  matchOver ? restartFull() : restartRound();
+};
+
+// HP: tombol layar otomatis, menu ditutup agar arena luas
+if (matchMedia('(pointer:coarse)').matches) {
+  P.forEach(p => p.ctl = 'l');
+  document.body.classList.add('tutup');
+  $('hint').hidden = true;
 }
 
 P.forEach(setBlade);
